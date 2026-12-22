@@ -2,6 +2,8 @@ module github.com/crainte/terraform-provider-resty
 
 go 1.26.0
 
+toolchain go1.26.12
+
 require github.com/hashicorp/terraform-plugin-sdk/v2 v2.41.1
 
 require (
