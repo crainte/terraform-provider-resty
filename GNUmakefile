@@ -1,38 +1,41 @@
-VERSION=v0.0.7
-TEST?=$$(go list ./...)
-GOFMT_FILES?=$$(gofmt -l `find . -name '*.go'`)
+VERSION ?= v0.1.0
+BINARY  := terraform-provider-resty
+PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64
 
 default: build
 
 build: fmtcheck
-	go build -o build/bin/terraform-provider-resty
+	go build -o build/bin/$(BINARY)
 
 release: fmtcheck
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o build/bin/terraform-provider-resty_$(VERSION)-linux-amd64
-	CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -o build/bin/terraform-provider-resty_$(VERSION)-darwin-amd64
-	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -o build/bin/terraform-provider-resty_$(VERSION)-windows-amd64
+	@for p in $(PLATFORMS); do \
+		os=$${p%/*}; arch=$${p#*/}; ext=; [ $$os = windows ] && ext=.exe; \
+		echo " >> $$os/$$arch"; \
+		CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch go build -trimpath -ldflags="-s -w" \
+			-o build/bin/$(BINARY)_$(VERSION)_$${os}_$${arch}$$ext || exit 1; \
+	done
 
-test: fmtcheck
-	@go test -i $(TEST) || exit 1
-	@echo " >> Running tests"
-	@go test -v $(TEST)
+# Tests use the Terraform CLI found on PATH (or TF_ACC_TERRAFORM_PATH).
+test: fmtcheck vet
+	go test -v -count=1 ./...
 
-gotest: fmtcheck
-	@gotestsum --format testname $(TEST)
+vet:
+	go vet ./...
+
+vulncheck:
+	go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
 fmt:
-	gofmt -w $(GOFMT_FILES)
+	gofmt -w .
 
 fmtcheck:
 	@echo " >> Checking that code follows gofmt"
-ifeq ($(GOFMT_FILES),)
-	@echo "gofmt needs to be run on the following files:"
-	@echo "$(GOFMT_FILES)"
-	@echo "You can use the command 'make fmt' to reformat code."
-	@exit 1
-endif
+	@files="$$(gofmt -l .)"; if [ -n "$$files" ]; then \
+		echo "gofmt needs to be run on the following files:"; echo "$$files"; \
+		echo "You can use the command 'make fmt' to reformat code."; exit 1; \
+	fi
 
 clean:
-	rm build/bin/*
+	rm -rf build/
 
-.PHONY: build release test gotest fmt fmtcheck clean
+.PHONY: default build release test vet vulncheck fmt fmtcheck clean

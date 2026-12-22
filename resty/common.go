@@ -3,11 +3,12 @@ package resty
 import (
 	"fmt"
 	"log"
+	"strconv"
 	"strings"
 )
 
-/* Using GetObjectAtKey, this function verifies the resulting
-   object is either a JSON string or Number and returns it as a string */
+// GetStringAtKey uses GetObjectAtKey and verifies the resulting object is
+// either a JSON string or number, returning it as a string.
 func GetStringAtKey(data map[string]interface{}, path string, debug bool) (string, error) {
 	res, err := GetObjectAtKey(data, path, debug)
 	if err != nil {
@@ -15,33 +16,31 @@ func GetStringAtKey(data map[string]interface{}, path string, debug bool) (strin
 	}
 
 	/* JSON supports strings, numbers, objects and arrays. Allow a string OR number here */
-	t := fmt.Sprintf("%T", res)
-	if t != "string" && t != "float64" {
-		return "", fmt.Errorf("Object at path '%s' is not a JSON string or number (float64). The go fmt package says it is '%T'", path, res)
+	switch v := res.(type) {
+	case string:
+		return v, nil
+	case float64:
+		return strconv.FormatFloat(v, 'f', -1, 64), nil
+	default:
+		return "", fmt.Errorf("Object at path '%s' is not a JSON string or number, it is '%T'", path, res)
 	}
-
-	/* Since it might be a number, coax it to a string with fmt */
-	return fmt.Sprintf("%v", res), nil
 }
 
-/* Handy helper that will dig through a map and find something
- at the defined key. The returned data is not type checked
- Example:
- Given:
- {
-   "attrs": {
-     "id": 1234
-   },
-   "config": {
-     "foo": "abc",
-     "bar": "xyz"
-   }
-}
-
-Result:
-attrs/id => 1234
-config/foo => "abc"
-*/
+// GetObjectAtKey digs through a map and returns whatever is at the
+// slash-separated path. The returned data is not type checked. Lists are
+// indexed by position.
+//
+// Given:
+//
+//	{
+//	  "attrs": { "id": 1234 },
+//	  "config": { "foo": "abc", "bar": "xyz" }
+//	}
+//
+// Result:
+//
+//	attrs/id   => 1234
+//	config/foo => "abc"
 func GetObjectAtKey(data map[string]interface{}, path string, debug bool) (interface{}, error) {
 	hash := data
 
@@ -97,7 +96,7 @@ func GetObjectAtKey(data map[string]interface{}, path string, debug bool) (inter
 	} /* End Loop through parts */
 
 	/* We have found the containing map of the value we want */
-	part, parts = parts[0], parts[1:] /* One last time */
+	part = parts[0] /* One last time */
 	if _, ok := hash[part]; !ok {
 		if debug {
 			log.Printf("common.go:GetObjectAtKey:  %s - MISSING (available: %s)", part, strings.Join(GetKeys(hash), ","))

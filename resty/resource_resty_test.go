@@ -8,8 +8,8 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-sdk/helper/resource"
-	"github.com/hashicorp/terraform-plugin-sdk/terraform"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
 
 type testHttpMock struct {
@@ -29,7 +29,7 @@ func TestResourceGet(t *testing.T) {
 	defer mock.server.Close()
 
 	resource.UnitTest(t, resource.TestCase{
-		Providers: testProviders,
+		ProviderFactories: testProviderFactories,
 		Steps: []resource.TestStep{
 			{
 				Config: fmt.Sprintf(testResourceConfig, mock.server.URL),
@@ -75,7 +75,7 @@ func TestResourceGet_404(t *testing.T) {
 	defer mock.server.Close()
 
 	resource.UnitTest(t, resource.TestCase{
-		Providers: testProviders,
+		ProviderFactories: testProviderFactories,
 		Steps: []resource.TestStep{
 			{
 				Config:      fmt.Sprintf(testResourceConfig_404, mock.server.URL),
@@ -101,7 +101,7 @@ func TestResourceGet_withHeaders(t *testing.T) {
 	defer mock.server.Close()
 
 	resource.UnitTest(t, resource.TestCase{
-		Providers: testProviders,
+		ProviderFactories: testProviderFactories,
 		Steps: []resource.TestStep{
 			{
 				Config: fmt.Sprintf(testResourceConfigHeaders, mock.server.URL),
@@ -149,7 +149,7 @@ func TestResourceGet_withBadHeaders(t *testing.T) {
 	defer mock.server.Close()
 
 	resource.UnitTest(t, resource.TestCase{
-		Providers: testProviders,
+		ProviderFactories: testProviderFactories,
 		Steps: []resource.TestStep{
 			{
 				Config:      fmt.Sprintf(testResourceConfigHeaders_401, mock.server.URL),
@@ -180,7 +180,7 @@ func TestResourceGet_withFilter(t *testing.T) {
 	defer mock.server.Close()
 
 	resource.UnitTest(t, resource.TestCase{
-		Providers: testProviders,
+		ProviderFactories: testProviderFactories,
 		Steps: []resource.TestStep{
 			{
 				Config: fmt.Sprintf(testResourceConfigFilter, mock.server.URL),
@@ -232,7 +232,7 @@ func TestResourceGet_withMissingFilter(t *testing.T) {
 	defer mock.server.Close()
 
 	resource.UnitTest(t, resource.TestCase{
-		Providers: testProviders,
+		ProviderFactories: testProviderFactories,
 		Steps: []resource.TestStep{
 			{
 				Config:      fmt.Sprintf(testResourceConfigMissingFilter, mock.server.URL),
